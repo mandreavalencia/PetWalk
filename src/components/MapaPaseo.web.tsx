@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View, ViewStyle } from "react-native";
-import { Colores } from "../constants/colores";
+import { createElement, useEffect, useRef } from "react";
+import { StyleSheet, View, ViewStyle } from "react-native";
 import { Coord } from "../services/walkService";
+import { mapaHtml } from "./mapaHtml";
 
 type Props = {
   ruta: Coord[];
@@ -8,28 +9,29 @@ type Props = {
   style?: ViewStyle;
 };
 
-export default function MapaPaseo({ ruta, style }: Props) {
+export default function MapaPaseo({ ruta, modo = "vivo", style }: Props) {
+  const ref = useRef<any>(null);
+
+  const enviar = () => {
+    const w = ref.current?.contentWindow;
+    if (w && w.actualizar && ruta.length > 0) w.actualizar(ruta, modo);
+  };
+
+  useEffect(enviar, [ruta, modo]);
+
   return (
     <View style={[styles.caja, style]}>
-      <Text style={styles.emoji}>🗺️</Text>
-      <Text style={styles.texto}>
-        El mapa solo está disponible en el celular (Expo Go).
-      </Text>
-      <Text style={styles.puntos}>Puntos registrados: {ruta.length}</Text>
+      {createElement("iframe", {
+        ref,
+        srcDoc: mapaHtml,
+        onLoad: enviar,
+        title: "Mapa del paseo",
+        style: { border: 0, width: "100%", height: "100%" },
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  caja: {
-    height: 340,
-    borderRadius: 15,
-    backgroundColor: Colores.fondoClaro,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  emoji: { fontSize: 44, marginBottom: 8 },
-  texto: { color: Colores.texto, textAlign: "center", fontSize: 15 },
-  puntos: { color: Colores.textoApagado, marginTop: 8 },
+  caja: { height: 340, borderRadius: 15, overflow: "hidden" },
 });

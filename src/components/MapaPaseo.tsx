@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View, ViewStyle } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
-import { Colores } from "../constants/colores";
+import { WebView } from "react-native-webview";
 import { Coord } from "../services/walkService";
+import { mapaHtml } from "./mapaHtml";
 
 type Props = {
   ruta: Coord[];
@@ -11,50 +11,35 @@ type Props = {
 };
 
 export default function MapaPaseo({ ruta, modo = "vivo", style }: Props) {
-  const mapRef = useRef<MapView>(null);
-  const primero = ruta[0];
-  const ultimo = ruta[ruta.length - 1];
+  const webRef = useRef<WebView>(null);
+  const [listo, setListo] = useState(false);
 
-  const ajustar = () => {
-    if (!ultimo) return;
-    if (modo === "vivo") {
-      mapRef.current?.animateToRegion(
-        { ...ultimo, latitudeDelta: 0.004, longitudeDelta: 0.004 },
-        500
-      );
-    } else if (ruta.length > 1) {
-      mapRef.current?.fitToCoordinates(ruta, {
-        edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
-        animated: false,
-      });
-    }
-  };
-
-  useEffect(ajustar, [ruta.length, modo]);
-
-  if (!primero) return null;
+  // Cada vez que llega un punto nuevo, se lo enviamos al mapa
+  useEffect(() => {
+    if (!listo || ruta.length === 0) return;
+    webRef.current?.injectJavaScript(
+      `if (window.actualizar) { window.actualizar(${JSON.stringify(ruta)}, ${JSON.stringify(modo)}); } true;`
+    );
+  }, [listo, ruta, modo]);
 
   return (
     <View style={[styles.caja, style]}>
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        initialRegion={{ ...primero, latitudeDelta: 0.004, longitudeDelta: 0.004 }}
-        showsUserLocation={modo === "vivo"}
-        onMapReady={ajustar}
-      >
-        {ruta.length > 1 && (
-          <Polyline coordinates={ruta} strokeColor={Colores.primario} strokeWidth={5} />
-        )}
-        <Marker coordinate={primero} title="Inicio" pinColor="green" />
-        {modo === "resumen" && ruta.length > 1 && (
-          <Marker coordinate={ultimo} title="Fin" pinColor="red" />
-        )}
-      </MapView>
+      <WebView
+        ref={webRef}
+        originWhitelist={["*"]}
+        source={{ html: mapaHtml, baseUrl: "https://petwalk.example.com" }}
+        onLoadEnd={() => setListo(true)}
+        javaScriptEnabled
+        domStorageEnabled
+        scrollEnabled={false}
+        nestedScrollEnabled
+        style={styles.web}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   caja: { height: 340, borderRadius: 15, overflow: "hidden" },
+  web: { flex: 1, backgroundColor: "transparent" },
 });
