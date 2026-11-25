@@ -14,7 +14,7 @@
     "production": {
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://abqtfrlcqqvykueaeaww.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "PEGA_AQUI_TU_CLAVE_ANON"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicXRmcmxjcXF2eWt1ZWFlYXd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMzQ2MzgsImV4cCI6MjEwOTkxMDYzOH0.alcfS9NEOB3w4h5fue7XeC_tefxo7IjwcsFUGtLgWRQ"
       }
     }
   }
