@@ -1,56 +1,68 @@
-# Welcome to your Expo app 👋
+# 🐾 PetWalk
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil para organizar y seguir los paseos de mascotas de forma más segura.
 
-## Get started
+## ¿Qué hace?
 
-1. Install dependencies
+- **Propietario:** registra a sus mascotas y consulta los paseos que se han hecho con ellas, con el recorrido en el mapa.
+- **Paseador:** elige la mascota, inicia el paseo y la app registra su ubicación, marca el inicio, dibuja la ruta y marca el final. Al terminar calcula tiempo y distancia.
+- **Historial:** cada paseo queda guardado y se puede consultar después.
 
-   ```bash
-   npm install
-   ```
+## Descargar la app (Android)
 
-2. Start the app
+👉 [Descargar el APK](https://github.com/mandreavalencia/PetWalk/releases/tag/v1.0)
 
-   ```bash
-   npx expo start
-   ```
+1. Abre el enlace desde un celular Android.
+2. Descarga el archivo `.apk`.
+3. Android pedirá permiso para instalar apps de origen desconocido: actívalo.
+4. Instala y abre PetWalk.
 
-In the output, you'll find options to open the app in a
+> El APK solo funciona en Android.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Usuarios de prueba
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Propietario | [michell16@gmail.com] | [123456] |
+| Paseador | [yaira@gmail.com] | [123456] |
 
-## Get a fresh project
+## Recorrido de demostración
 
-When you're ready, run:
+1. En la pantalla de inicio toca **Paseador** y luego **"¿Ya tienes cuenta? Inicia sesión"**. Entra con el usuario paseador.
+2. Toca **Iniciar paseo**, elige la mascota y confirma. Acepta el permiso de ubicación.
+3. Camina unos 50 a 100 metros al aire libre: verás tu ubicación, el punto de inicio y la ruta dibujándose.
+4. Toca **Finalizar paseo** para ver el resumen con duración, distancia y punto final.
+5. En **Historial de paseos** consulta los recorridos anteriores y abre uno para ver su mapa.
+6. Cierra sesión y entra con el usuario propietario para ver **Mis mascotas** y **Paseos de mis mascotas**.
+
+Requiere internet, GPS activado y mantener la pantalla encendida durante el paseo.
+
+## Tecnologías
+
+- React Native con Expo (TypeScript) y Expo Router
+- Supabase (autenticación y base de datos)
+- OpenStreetMap con Leaflet (mapa)
+- expo-location (GPS)
+
+## Ejecutar en desarrollo
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Crea un archivo `.env` en la raíz con tus datos de Supabase:
 
-### Other setup steps
+```
+EXPO_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=tu-clave-anon
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Luego:
 
-## Learn more
+```bash
+npx expo start -c
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Equipo
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+[MICHELL ANDREA VALENCIA HURTADO]
