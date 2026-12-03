@@ -10,6 +10,7 @@ export type Walk = {
   ownerId: string;
   ownerName: string;
   walkerName?: string; // nombre del paseador
+    requestId?: string; // solicitud a la que pertenece el paseo
   inicio: number; // milisegundos
   fin: number;
   duracionSeg: number;

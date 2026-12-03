@@ -10,8 +10,6 @@ export type Pet = {
   notes: string;
 };
 
-export type PetConDueno = Pet & { ownerId: string; ownerName: string };
-
 const aMascota = (r: any): Pet => ({
   id: r.id,
   name: r.name,
@@ -66,22 +64,4 @@ export async function savePet(
 
 export async function deletePet(userId: string, id: string) {
   await supabase.from("pets").delete().eq("id", id).eq("owner_id", userId);
-}
-
-// Mascotas de todos los propietarios (para que el paseador elija)
-export async function getAllPets(): Promise<PetConDueno[]> {
-  const { data, error } = await supabase
-    .from("pets")
-    .select("*, profiles(nombre)")
-    .order("created_at", { ascending: true });
-  if (error || !data) return [];
-
-  return data.map((r: any) => {
-    const perfil = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
-    return {
-      ...aMascota(r),
-      ownerId: r.owner_id,
-      ownerName: perfil?.nombre ?? "Propietario",
-    };
-  });
 }

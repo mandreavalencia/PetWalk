@@ -3,15 +3,13 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Colores } from "../constants/colores";
 import { getCurrentUser } from "../services/authService";
-import { getAllPets, PetConDueno } from "../services/petService";
+import { getAceptadasPaseador, Solicitud } from "../services/requestService";
 
 export default function IniciarPaseoScreen() {
   const router = useRouter();
-  const [pets, setPets] = useState<PetConDueno[]>([]);
+  const [lista, setLista] = useState<Solicitud[]>([]);
   const [seleccionada, setSeleccionada] = useState<string | null>(null);
   const [cargado, setCargado] = useState(false);
-
-  const claveDe = (p: PetConDueno) => `${p.ownerId}:${p.id}`;
 
   useFocusEffect(
     useCallback(() => {
@@ -21,10 +19,10 @@ export default function IniciarPaseoScreen() {
           router.replace("/login");
           return;
         }
-        const lista = await getAllPets();
-        setPets(lista);
+        const aceptadas = await getAceptadasPaseador(user.id);
+        setLista(aceptadas);
         setSeleccionada((prev) =>
-          prev && lista.some((p) => claveDe(p) === prev) ? prev : lista[0] ? claveDe(lista[0]) : null
+          prev && aceptadas.some((s) => s.id === prev) ? prev : aceptadas[0]?.id ?? null
         );
         setCargado(true);
       })();
@@ -32,50 +30,49 @@ export default function IniciarPaseoScreen() {
   );
 
   const iniciar = () => {
-    const pet = pets.find((p) => claveDe(p) === seleccionada);
-    if (!pet) return;
-    router.push({ pathname: "/paseo", params: { petId: pet.id, ownerId: pet.ownerId } });
+    const s = lista.find((x) => x.id === seleccionada);
+    if (!s) return;
+    router.push({
+      pathname: "/paseo",
+      params: { petId: s.petId, ownerId: s.ownerId, requestId: s.id },
+    });
   };
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor}>
       <View style={styles.contenido}>
-        {cargado && pets.length === 0 ? (
+        {cargado && lista.length === 0 ? (
           <>
             <Text style={styles.vacio}>
-              Todavía no hay mascotas registradas. Un propietario debe registrar a su
-              mascota desde su cuenta 🐾
+              No tienes solicitudes aceptadas. Acepta una solicitud para poder iniciar el paseo 🐾
             </Text>
             <TouchableOpacity
               style={styles.boton}
               activeOpacity={0.8}
-              onPress={() => router.replace("/inicio")}
+              onPress={() => router.push("/solicitudes" as any)}
             >
-              <Text style={styles.textoBoton}>Volver al inicio</Text>
+              <Text style={styles.textoBoton}>Ver solicitudes</Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
-            <Text style={styles.titulo}>Elige la mascota que vas a pasear</Text>
+            <Text style={styles.titulo}>Elige el paseo que vas a realizar</Text>
 
-            {pets.map((pet) => {
-              const activa = claveDe(pet) === seleccionada;
+            {lista.map((s) => {
+              const activa = s.id === seleccionada;
               return (
                 <TouchableOpacity
-                  key={claveDe(pet)}
+                  key={s.id}
                   style={[styles.tarjeta, activa && styles.tarjetaActiva]}
                   activeOpacity={0.8}
-                  onPress={() => setSeleccionada(claveDe(pet))}
+                  onPress={() => setSeleccionada(s.id)}
                 >
                   <View style={styles.foto}>
                     <Text style={{ fontSize: 24 }}>🐶</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.nombre}>{pet.name}</Text>
-                    <Text style={styles.detalle}>
-                      {pet.species}
-                      {pet.breed ? ` · ${pet.breed}` : ""} · Dueño/a: {pet.ownerName}
-                    </Text>
+                    <Text style={styles.nombre}>{s.petName}</Text>
+                    <Text style={styles.detalle}>Dueño/a: {s.ownerName}</Text>
                   </View>
                   <Text style={styles.radio}>{activa ? "●" : "○"}</Text>
                 </TouchableOpacity>

@@ -14,6 +14,7 @@ import MapaPaseo from "../components/MapaPaseo";
 import { Colores } from "../constants/colores";
 import { getCurrentUser, getUserById } from "../services/authService";
 import { getPets } from "../services/petService";
+import { cambiarEstado } from "../services/requestService";
 import {
   Coord,
   distanciaEntre,
@@ -25,9 +26,10 @@ import {
 
 export default function PaseoScreen() {
   const router = useRouter();
-  const { petId, ownerId } = useLocalSearchParams<{
+  const { petId, ownerId, requestId } = useLocalSearchParams<{
     petId?: string;
     ownerId?: string;
+    requestId?: string;
   }>();
 
   const [petName, setPetName] = useState("");
@@ -167,6 +169,7 @@ export default function PaseoScreen() {
       petName,
       ownerId: ownerId ?? "",
       ownerName: ownerNameRef.current,
+      requestId: requestId ?? "",
       inicio: inicioRef.current,
       fin,
       duracionSeg: Math.floor((fin - inicioRef.current) / 1000),
@@ -181,6 +184,10 @@ export default function PaseoScreen() {
       setErrorGuardar(r.error ?? "No se pudo guardar el paseo. Inténtalo de nuevo.");
       return;
     }
+
+    // La solicitud pasa a "finalizada"
+    if (requestId) await cambiarEstado(requestId, "finalizada");
+
     router.replace({ pathname: "/paseo-resumen", params: { id: r.id } });
   };
 

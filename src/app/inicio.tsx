@@ -1,19 +1,14 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Colores } from "../constants/colores";
 import { getCurrentUser, logout, User } from "../services/authService";
+import { getSolicitudesPaseador } from "../services/requestService";
 
 type OpcionProps = {
   titulo: string;
   ayuda: string;
-  onPress?: () => void; // sin onPress = opción todavía no disponible
+  onPress?: () => void;
 };
 
 function Opcion({ titulo, ayuda, onPress }: OpcionProps) {
@@ -34,13 +29,22 @@ function Opcion({ titulo, ayuda, onPress }: OpcionProps) {
 export default function InicioScreen() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [pendientes, setPendientes] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
-      getCurrentUser().then((u) => {
-        if (!u) router.replace("/login");
-        else setUser(u);
-      });
+      (async () => {
+        const u = await getCurrentUser();
+        if (!u) {
+          router.replace("/login");
+          return;
+        }
+        setUser(u);
+        if (u.tipo === "paseador") {
+          const lista = await getSolicitudesPaseador(u.id);
+          setPendientes(lista.filter((s) => s.estado === "pendiente").length);
+        }
+      })();
     }, []),
   );
 
@@ -65,8 +69,17 @@ export default function InicioScreen() {
         {esPaseador ? (
           <>
             <Opcion
+              titulo="📨 Solicitudes recibidas"
+              ayuda={
+                pendientes > 0
+                  ? `Tienes ${pendientes} pendiente${pendientes === 1 ? "" : "s"}`
+                  : "Acepta o rechaza paseos"
+              }
+              onPress={() => router.push("/solicitudes" as any)}
+            />
+            <Opcion
               titulo="🦮 Iniciar paseo"
-              ayuda="Elige la mascota y registra el recorrido"
+              ayuda="Elige un paseo aceptado y registra el recorrido"
               onPress={() => router.push("/iniciar-paseo")}
             />
             <Opcion
@@ -83,6 +96,16 @@ export default function InicioScreen() {
               onPress={() => router.push("/mascotas")}
             />
             <Opcion
+              titulo="🦮 Solicitar paseo"
+              ayuda="Elige a tu paseador"
+              onPress={() => router.push("/solicitar-paseo" as any)}
+            />
+            <Opcion
+              titulo="📨 Mis solicitudes"
+              ayuda="Consulta el estado de tus solicitudes"
+              onPress={() => router.push("/solicitudes" as any)}
+            />
+            <Opcion
               titulo="📍 Paseos de mis mascotas"
               ayuda="Consulta los recorridos"
               onPress={() => router.push("/historial")}
@@ -96,11 +119,7 @@ export default function InicioScreen() {
           onPress={() => router.push("/perfil" as any)}
         />
 
-        <TouchableOpacity
-          style={styles.botonSalir}
-          activeOpacity={0.8}
-          onPress={cerrarSesion}
-        >
+        <TouchableOpacity style={styles.botonSalir} activeOpacity={0.8} onPress={cerrarSesion}>
           <Text style={styles.textoSalir}>Cerrar sesión</Text>
         </TouchableOpacity>
       </View>

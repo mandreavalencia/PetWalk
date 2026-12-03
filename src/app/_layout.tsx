@@ -14,6 +14,8 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="historial" options={{ title: 'Historial de paseos' }} />
         <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
+        <Stack.Screen name="solicitar-paseo" options={{ title: 'Solicitar paseo' }} />
+<Stack.Screen name="solicitudes" options={{ title: 'Solicitudes' }} />
 <Stack.Screen name="paseo-detalle" options={{ title: 'Detalle del paseo' }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
