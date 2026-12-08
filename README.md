@@ -1,68 +1,120 @@
 # 🐾 PetWalk
 
-Aplicación móvil para organizar y seguir los paseos de mascotas de forma más segura.
+Aplicación móvil para organizar y seguir los paseos de mascotas de forma segura y confidencial. El **propietario elige al paseador** de confianza y puede ver el recorrido de su mascota en vivo.
 
-## ¿Qué hace?
+## ✨ Funcionalidades
 
-- **Propietario:** registra a sus mascotas y consulta los paseos que se han hecho con ellas, con el recorrido en el mapa.
-- **Paseador:** elige la mascota, inicia el paseo y la app registra su ubicación, marca el inicio, dibuja la ruta y marca el final. Al terminar calcula tiempo y distancia.
-- **Historial:** cada paseo queda guardado y se puede consultar después.
+**Propietario**
+- Registra y administra a sus mascotas.
+- Elige a un paseador y le envía una **solicitud de paseo**.
+- Consulta el estado de cada solicitud (pendiente, aceptada, rechazada, cancelada o finalizada).
+- Ve el **paseo en vivo** en el mapa mientras su mascota pasea.
+- Consulta el historial y el detalle de los recorridos anteriores.
 
-## Descargar la app (Android)
+**Paseador**
+- Recibe las solicitudes dirigidas a él y las **acepta o rechaza**.
+- Inicia el paseo desde una solicitud aceptada: la app activa el GPS, marca el **punto de inicio**, dibuja la **ruta** mientras camina y marca el **punto final**.
+- Al finalizar, se calcula la duración y la distancia, y el paseo queda guardado.
+- Consulta su historial de paseos.
 
-👉 [Descargar el APK](https://github.com/mandreavalencia/PetWalk/releases/tag/v1.0)
+**Para los dos:** registro e inicio de sesión por rol, y perfil editable.
 
-1. Abre el enlace desde un celular Android.
-2. Descarga el archivo `.apk`.
-3. Android pedirá permiso para instalar apps de origen desconocido: actívalo.
-4. Instala y abre PetWalk.
+## 🔒 Confidencialidad
 
-> El APK solo funciona en Android.
+- El paseador **solo ve las mascotas de las solicitudes que le enviaron**, nunca las de otros propietarios.
+- El propietario solo ve a su paseador y solo durante el paseo; los datos en vivo se eliminan al finalizar.
+- Estas reglas están en la base de datos (seguridad por filas de Supabase), no solo en la interfaz.
 
-## Usuarios de prueba
+## 📲 Descargar la app (Android)
+
+👉 **[Descargar PetWalk v1.1 (APK)](ENLACE-DE-LA-RELEASE)**
+
+1. Abre el enlace desde un celular Android y descarga el `.apk`.
+2. Android pedirá permiso para instalar apps de origen desconocido: actívalo.
+3. Instala y abre PetWalk. Si tienes una versión anterior, desinstálala primero.
+
+> Solo funciona en Android. Requiere internet y GPS activado.
+
+## 👤 Usuarios de prueba
 
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Propietario | [michell16@gmail.com] | [123456] |
 | Paseador | [yaira@gmail.com] | [123456] |
 
-## Recorrido de demostración
+La cuenta de propietario ya tiene una mascota registrada. Para probar con otra cuenta, puedes registrarte con cualquier correo; en este entorno de pruebas la confirmación del correo es automática.
 
-1. En la pantalla de inicio toca **Paseador** y luego **"¿Ya tienes cuenta? Inicia sesión"**. Entra con el usuario paseador.
-2. Toca **Iniciar paseo**, elige la mascota y confirma. Acepta el permiso de ubicación.
-3. Camina unos 50 a 100 metros al aire libre: verás tu ubicación, el punto de inicio y la ruta dibujándose.
-4. Toca **Finalizar paseo** para ver el resumen con duración, distancia y punto final.
-5. En **Historial de paseos** consulta los recorridos anteriores y abre uno para ver su mapa.
-6. Cierra sesión y entra con el usuario propietario para ver **Mis mascotas** y **Paseos de mis mascotas**.
+## 🎬 Recorrido de demostración
 
-Requiere internet, GPS activado y mantener la pantalla encendida durante el paseo.
+Conviene tener dos celulares, o un celular y un navegador, para ver a los dos roles a la vez.
 
-## Tecnologías
+1. **Propietario:** inicia sesión. En la pantalla de inicio toca **Propietario** → **"¿Ya tienes cuenta? Inicia sesión"** y entra con la cuenta de prueba.
+2. Toca **Paseos y solicitudes** → **+ Solicitar un paseo**, elige la mascota y al paseador, y envía.
+3. **Paseador:** entra con su cuenta (**Paseador** → **"¿Ya tienes cuenta? Inicia sesión"**). En **Solicitudes y paseos** toca **Aceptar**.
+4. En la misma tarjeta toca **🦮 Iniciar paseo** y acepta el permiso de ubicación.
+   - Con GPS real: camina unos 50 a 100 metros al aire libre.
+   - Sin salir a caminar: toca **🧪 Simular recorrido**, que genera una caminata de demostración (la app lo avisa en pantalla).
+5. **Propietario:** en el inicio aparece **🔴 Ver paseo en vivo**. Toca para ver el mapa con la ruta y las estadísticas actualizándose.
+6. **Paseador:** toca **Finalizar paseo**. Se muestra el resumen con duración, distancia y punto final.
+7. En **Historial de paseos** (ambos roles) se consulta el recorrido anterior y su detalle en el mapa.
 
-- React Native con Expo (TypeScript) y Expo Router
-- Supabase (autenticación y base de datos)
-- OpenStreetMap con Leaflet (mapa)
-- expo-location (GPS)
+## 🛠️ Tecnologías
 
-## Ejecutar en desarrollo
+- **React Native + Expo** (TypeScript) con **Expo Router**
+- **Supabase**: autenticación, base de datos PostgreSQL y reglas de seguridad por filas
+- **OpenStreetMap + Leaflet** (dentro de un WebView) para el mapa, sin costo
+- **expo-location** para el GPS
 
-```bash
-npm install
+## 🗄️ Base de datos
+
+| Tabla | Contenido |
+|---|---|
+| `profiles` | Usuarios: nombre, correo, tipo (propietario o paseador), teléfono y zona |
+| `pets` | Mascotas de cada propietario |
+| `walk_requests` | Solicitudes de paseo y su estado |
+| `walks` | Paseos realizados: fecha, duración, distancia y ruta |
+| `walk_live` | Paseo en curso, visible solo para el propietario y el paseador |
+
+## 📁 Estructura del proyecto
+
+```
+src
+├── app          Pantallas (inicio, login, registro, mascotas, solicitudes, paseo, historial, perfil…)
+├── components   Mapa del paseo (celular y web)
+├── services     Acceso a datos: auth, mascotas, solicitudes, paseos y paseo en vivo
+├── lib          Conexión con Supabase
+└── constants    Colores
 ```
 
-Crea un archivo `.env` en la raíz con tus datos de Supabase:
+## 💻 Ejecutar en desarrollo
 
-```
-EXPO_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=tu-clave-anon
-```
+**Requisitos:** [Node.js](https://nodejs.org) (LTS) y la app **Expo Go** o un emulador de Android.
 
-Luego:
+1. Clona el repositorio e instala las dependencias:
+   ```bash
+   git clone [https://github.com/mandreavalencia/PetWalk]
+   cd PetWalk
+   npm install
+   ```
+2. Crea un archivo `.env` en la raíz, junto a `package.json` (sin comillas):
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=tu-clave-anon
+   ```
+3. Inicia la app y escanea el QR con Expo Go:
+   ```bash
+   npx expo start -c
+   ```
+   Si no conecta, usa `npx expo start --tunnel -c`.
 
-```bash
-npx expo start -c
-```
+El proyecto de Supabase necesita las tablas descritas arriba, con sus políticas de seguridad.
 
-## Equipo
+## ⚠️ Notas
 
-[MICHELL ANDREA VALENCIA HURTADO]
+- El **modo "Simular recorrido"** es solo de demostración.
+- El mapa necesita internet para cargar.
+- Para publicar la app de forma real, habría que reactivar la confirmación de correo y guardar las fotos de las mascotas en un almacenamiento en línea.
+
+## 👥 Equipo
+
+[MICHELL ANDREA VALENCIA HURTADO] 
