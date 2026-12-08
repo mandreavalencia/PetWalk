@@ -22,7 +22,7 @@ Aplicación móvil para organizar y seguir los paseos de mascotas de forma segur
 
 ## 📲 Descargar la app (Android)
 
-👉 **[Descargar PetWalk v1.1 (APK)](ENLACE-DE-LA-RELEASE)**
+👉 **[Descargar PetWalk v1.1 (APK)](https://github.com/mandreavalencia/PetWalk/releases/tag/v1.0)**
 
 1. Abre el enlace desde un celular Android y descarga el `.apk`.
 2. Android pedirá permiso para instalar apps de origen desconocido: actívalo.
