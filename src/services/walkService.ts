@@ -10,7 +10,7 @@ export type Walk = {
   ownerId: string;
   ownerName: string;
   walkerName?: string; // nombre del paseador
-    requestId?: string; // solicitud a la que pertenece el paseo
+  requestId?: string; // solicitud a la que pertenece el paseo
   inicio: number; // milisegundos
   fin: number;
   duracionSeg: number;
@@ -32,6 +32,7 @@ const aPaseo = (r: any): Walk => {
     ownerId: r.owner_id,
     ownerName: dueno?.nombre ?? "",
     walkerName: caminante?.nombre ?? "",
+    requestId: r.request_id ?? "",
     inicio: new Date(r.inicio).getTime(),
     fin: new Date(r.fin).getTime(),
     duracionSeg: r.duracion_seg,
@@ -85,6 +86,7 @@ export async function saveWalk(
       owner_id: walk.ownerId,
       pet_id: walk.petId || null,
       pet_name: walk.petName,
+      request_id: walk.requestId || null,
       inicio: new Date(walk.inicio).toISOString(),
       fin: new Date(walk.fin).toISOString(),
       duracion_seg: walk.duracionSeg,

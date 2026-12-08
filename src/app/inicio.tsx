@@ -3,19 +3,21 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Colores } from "../constants/colores";
 import { getCurrentUser, logout, User } from "../services/authService";
-import { getSolicitudesPaseador } from "../services/requestService";
+import { getEnVivoPropietario } from "../services/liveService";
+import { getSolicitudesPaseador, getSolicitudesPropietario } from "../services/requestService";
 
 type OpcionProps = {
   titulo: string;
   ayuda: string;
   onPress?: () => void;
+  destacada?: boolean;
 };
 
-function Opcion({ titulo, ayuda, onPress }: OpcionProps) {
+function Opcion({ titulo, ayuda, onPress, destacada }: OpcionProps) {
   const activa = !!onPress;
   return (
     <TouchableOpacity
-      style={[styles.boton, !activa && styles.botonInactivo]}
+      style={[styles.boton, destacada && styles.botonVivo, !activa && styles.botonInactivo]}
       activeOpacity={0.8}
       disabled={!activa}
       onPress={onPress}
@@ -26,25 +28,57 @@ function Opcion({ titulo, ayuda, onPress }: OpcionProps) {
   );
 }
 
+type Vivo = { requestId: string; petName: string; walkerName: string };
+
 export default function InicioScreen() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [pendientes, setPendientes] = useState(0);
+  const [vivo, setVivo] = useState<Vivo | null>(null);
 
   useFocusEffect(
     useCallback(() => {
+      let activo = true;
+      let timer: ReturnType<typeof setInterval> | null = null;
+
+      const cargar = async (u: User) => {
+        if (u.tipo === "paseador") {
+          const lista = await getSolicitudesPaseador(u.id);
+          if (activo) setPendientes(lista.filter((s) => s.estado === "pendiente").length);
+        } else {
+          const [sol, vivos] = await Promise.all([
+            getSolicitudesPropietario(u.id),
+            getEnVivoPropietario(),
+          ]);
+          if (!activo) return;
+          const v = vivos[0];
+          if (v) {
+            const s = sol.find((x) => x.id === v.requestId);
+            setVivo({ requestId: v.requestId, petName: v.petName, walkerName: s?.walkerName ?? "" });
+          } else {
+            setVivo(null);
+          }
+        }
+      };
+
       (async () => {
         const u = await getCurrentUser();
         if (!u) {
           router.replace("/login");
           return;
         }
+        if (!activo) return;
         setUser(u);
-        if (u.tipo === "paseador") {
-          const lista = await getSolicitudesPaseador(u.id);
-          setPendientes(lista.filter((s) => s.estado === "pendiente").length);
-        }
+        await cargar(u);
+        timer = setInterval(() => {
+          cargar(u);
+        }, 5000);
       })();
+
+      return () => {
+        activo = false;
+        if (timer) clearInterval(timer);
+      };
     }, []),
   );
 
@@ -67,51 +101,52 @@ export default function InicioScreen() {
         </Text>
 
         {esPaseador ? (
-          <>
-            <Opcion
-              titulo="📨 Solicitudes recibidas"
-              ayuda={
-                pendientes > 0
-                  ? `Tienes ${pendientes} pendiente${pendientes === 1 ? "" : "s"}`
-                  : "Acepta o rechaza paseos"
-              }
-              onPress={() => router.push("/solicitudes" as any)}
-            />
-            <Opcion
-              titulo="🦮 Iniciar paseo"
-              ayuda="Elige un paseo aceptado y registra el recorrido"
-              onPress={() => router.push("/iniciar-paseo")}
-            />
-            <Opcion
-              titulo="📍 Historial de paseos"
-              ayuda="Consulta tus recorridos"
-              onPress={() => router.push("/historial")}
-            />
-          </>
+          <Opcion
+            titulo="📨 Solicitudes y paseos"
+            ayuda={
+              pendientes > 0
+                ? `Tienes ${pendientes} pendiente${pendientes === 1 ? "" : "s"}`
+                : "Acepta solicitudes e inicia paseos"
+            }
+            onPress={() => router.push("/solicitudes" as any)}
+          />
         ) : (
           <>
+            {vivo && (
+              <Opcion
+                destacada
+                titulo="🔴 Ver paseo en vivo"
+                ayuda={`${vivo.petName} está de paseo ahora`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/paseo-en-vivo" as any,
+                    params: {
+                      requestId: vivo.requestId,
+                      petName: vivo.petName,
+                      walkerName: vivo.walkerName,
+                    },
+                  })
+                }
+              />
+            )}
             <Opcion
               titulo="🐶 Mis mascotas"
               ayuda="Registra y administra tus mascotas"
               onPress={() => router.push("/mascotas")}
             />
             <Opcion
-              titulo="🦮 Solicitar paseo"
-              ayuda="Elige a tu paseador"
-              onPress={() => router.push("/solicitar-paseo" as any)}
-            />
-            <Opcion
-              titulo="📨 Mis solicitudes"
-              ayuda="Consulta el estado de tus solicitudes"
+              titulo="🦮 Paseos y solicitudes"
+              ayuda="Pide un paseo y consulta su estado"
               onPress={() => router.push("/solicitudes" as any)}
-            />
-            <Opcion
-              titulo="📍 Paseos de mis mascotas"
-              ayuda="Consulta los recorridos"
-              onPress={() => router.push("/historial")}
             />
           </>
         )}
+
+        <Opcion
+          titulo="📍 Historial de paseos"
+          ayuda="Consulta los recorridos"
+          onPress={() => router.push("/historial")}
+        />
 
         <Opcion
           titulo="👤 Mi perfil"
@@ -157,6 +192,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     marginBottom: 12,
   },
+  botonVivo: { backgroundColor: Colores.peligro },
   botonInactivo: { backgroundColor: Colores.gris },
   textoBoton: {
     color: Colores.blanco,

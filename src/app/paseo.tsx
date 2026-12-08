@@ -13,6 +13,7 @@ import {
 import MapaPaseo from "../components/MapaPaseo";
 import { Colores } from "../constants/colores";
 import { getCurrentUser, getUserById } from "../services/authService";
+import { publicarEnVivo, terminarEnVivo } from "../services/liveService";
 import { getPets } from "../services/petService";
 import { cambiarEstado } from "../services/requestService";
 import {
@@ -40,20 +41,29 @@ export default function PaseoScreen() {
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorGuardar, setErrorGuardar] = useState("");
+  const [simulando, setSimulando] = useState(false);
+  const [avisoVivo, setAvisoVivo] = useState("");
 
   const userIdRef = useRef("");
   const ownerNameRef = useRef("");
+  const petNameRef = useRef("");
   const inicioRef = useRef(Date.now());
   const rutaRef = useRef<Coord[]>([]);
   const distRef = useRef(0);
   const subRef = useRef<Location.LocationSubscription | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const simRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const detener = () => {
     subRef.current?.remove();
     subRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
+    if (liveRef.current) clearInterval(liveRef.current);
+    if (simRef.current) clearInterval(simRef.current);
     timerRef.current = null;
+    liveRef.current = null;
+    simRef.current = null;
   };
 
   const agregarPunto = (p: Coord) => {
@@ -69,10 +79,29 @@ export default function PaseoScreen() {
     setEstado("error");
   };
 
+  // Envía la posición actual para que el propietario la vea en vivo
+  const publicar = async () => {
+    if (!requestId || rutaRef.current.length === 0) return;
+    const r = await publicarEnVivo({
+      requestId,
+      walkerId: userIdRef.current,
+      ownerId: ownerId ?? "",
+      petName: petNameRef.current,
+      ruta: rutaRef.current,
+      distanciaM: distRef.current,
+    });
+    setAvisoVivo(r.ok ? "" : "El propietario no puede ver el paseo en vivo: " + (r.error ?? "error desconocido"));
+  };
+
   useEffect(() => {
     let cancelado = false;
 
     (async () => {
+      if (!requestId) {
+        fallar("Este paseo debe iniciarse desde una solicitud aceptada. Entra a Solicitudes y toca Iniciar paseo.");
+        return;
+      }
+
       const user = await getCurrentUser();
       if (!user) {
         router.replace("/login");
@@ -82,7 +111,9 @@ export default function PaseoScreen() {
 
       // Datos de la mascota y de su dueño
       const pets = await getPets(ownerId ?? "");
-      setPetName(pets.find((p) => p.id === petId)?.name ?? "tu mascota");
+      const nombre = pets.find((p) => p.id === petId)?.name ?? "tu mascota";
+      petNameRef.current = nombre;
+      setPetName(nombre);
       ownerNameRef.current = (await getUserById(ownerId ?? ""))?.nombre ?? "";
 
       try {
@@ -136,6 +167,10 @@ export default function PaseoScreen() {
           setSegundos(Math.floor((Date.now() - inicioRef.current) / 1000));
         }, 1000);
 
+        // 6. Paseo en vivo para el propietario
+        publicar();
+        liveRef.current = setInterval(publicar, 5000);
+
         setEstado("activo");
       } catch {
         fallar(
@@ -155,6 +190,32 @@ export default function PaseoScreen() {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => sub.remove();
   }, []);
+
+  // MODO DEMOSTRACIÓN: recorre un cuadrado de unos 90 m alrededor del punto actual
+  const simular = () => {
+    if (simulando || estado !== "activo") return;
+    const base = rutaRef.current[rutaRef.current.length - 1];
+    if (!base) return;
+
+    subRef.current?.remove(); // se detiene el GPS real mientras dura la simulación
+    subRef.current = null;
+    setSimulando(true);
+
+    const paso = 0.000013; // cerca de 1,5 m por segundo (caminata)
+    const pasoLon = paso / Math.cos((base.latitude * Math.PI) / 180);
+    let pos: Coord = { ...base };
+    let n = 0;
+
+    simRef.current = setInterval(() => {
+      const lado = Math.floor(n / 60) % 4;
+      if (lado === 0) pos = { ...pos, latitude: pos.latitude + paso };
+      else if (lado === 1) pos = { ...pos, longitude: pos.longitude + pasoLon };
+      else if (lado === 2) pos = { ...pos, latitude: pos.latitude - paso };
+      else pos = { ...pos, longitude: pos.longitude - pasoLon };
+      n++;
+      agregarPunto(pos);
+    }, 1000);
+  };
 
   const finalizar = async () => {
     if (guardando) return;
@@ -185,8 +246,10 @@ export default function PaseoScreen() {
       return;
     }
 
-    // La solicitud pasa a "finalizada"
-    if (requestId) await cambiarEstado(requestId, "finalizada");
+    if (requestId) {
+      await cambiarEstado(requestId, "finalizada");
+      await terminarEnVivo(requestId);
+    }
 
     router.replace({ pathname: "/paseo-resumen", params: { id: r.id } });
   };
@@ -217,6 +280,12 @@ export default function PaseoScreen() {
       <View style={styles.contenido}>
         <Text style={styles.titulo}>🐶 Paseando con {petName}</Text>
 
+        {simulando ? (
+          <Text style={styles.aviso}>🧪 Modo demostración: recorrido simulado</Text>
+        ) : null}
+
+        {avisoVivo ? <Text style={styles.avisoVivo}>{avisoVivo}</Text> : null}
+
         <MapaPaseo ruta={ruta} modo="vivo" />
 
         <View style={styles.fila}>
@@ -231,6 +300,12 @@ export default function PaseoScreen() {
         </View>
 
         {errorGuardar ? <Text style={styles.errorGuardar}>{errorGuardar}</Text> : null}
+
+        {!simulando && (
+          <TouchableOpacity style={styles.botonSecundario} activeOpacity={0.8} onPress={simular}>
+            <Text style={styles.textoSecundario}>🧪 Simular recorrido (demostración)</Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={[styles.boton, styles.botonFinalizar]}
@@ -262,6 +337,24 @@ const styles = StyleSheet.create({
   error: { color: Colores.peligro, textAlign: "center", fontSize: 16, marginBottom: 24 },
   errorGuardar: { color: Colores.peligro, textAlign: "center", fontSize: 14 },
   titulo: { fontSize: 17, fontWeight: "bold", color: Colores.texto },
+  aviso: {
+    backgroundColor: Colores.ambar,
+    color: Colores.ambarTexto,
+    fontWeight: "600",
+    textAlign: "center",
+    padding: 10,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  avisoVivo: {
+    backgroundColor: "#F8D7D3",
+    color: Colores.peligro,
+    textAlign: "center",
+    fontSize: 13,
+    padding: 10,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
   fila: { flexDirection: "row", gap: 12 },
   dato: {
     flex: 1,
@@ -275,5 +368,13 @@ const styles = StyleSheet.create({
   datoValor: { fontSize: 24, fontWeight: "bold", color: Colores.primario, marginTop: 4 },
   boton: { backgroundColor: Colores.primario, padding: 16, borderRadius: 15, alignItems: "center" },
   botonFinalizar: { backgroundColor: Colores.peligro },
+  botonSecundario: {
+    borderWidth: 2,
+    borderColor: Colores.primario,
+    paddingVertical: 12,
+    borderRadius: 15,
+    alignItems: "center",
+  },
+  textoSecundario: { color: Colores.primario, fontSize: 15, fontWeight: "bold" },
   textoBoton: { color: Colores.blanco, fontSize: 17, fontWeight: "bold" },
 });
