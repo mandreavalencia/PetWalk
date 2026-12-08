@@ -19,11 +19,6 @@ Aplicación móvil para organizar y seguir los paseos de mascotas de forma segur
 
 **Para los dos:** registro e inicio de sesión por rol, y perfil editable.
 
-## 🔒 Confidencialidad
-
-- El paseador **solo ve las mascotas de las solicitudes que le enviaron**, nunca las de otros propietarios.
-- El propietario solo ve a su paseador y solo durante el paseo; los datos en vivo se eliminan al finalizar.
-- Estas reglas están en la base de datos (seguridad por filas de Supabase), no solo en la interfaz.
 
 ## 📲 Descargar la app (Android)
 
